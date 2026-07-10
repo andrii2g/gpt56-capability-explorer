@@ -2,6 +2,9 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gpt56Explorer.Cli.SuiteLoading;
+using Gpt56Explorer.Core.Diagnostics;
+using Gpt56Explorer.Core.Suites;
 using Json.Schema;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
@@ -32,8 +35,116 @@ spikeCommand.SetAction(parseResult =>
     JsonSerializer.Serialize(result, SpikeJsonContext.Default.SpikeResult));
 });
 rootCommand.Subcommands.Add(spikeCommand);
+rootCommand.Subcommands.Add(CreateSuiteCommand());
 
 return rootCommand.Parse(args).Invoke();
+
+static Command CreateSuiteCommand()
+{
+  Command suiteCommand = new("suite", "Inspect and validate local experiment suites.");
+  Option<string> rootOption = new("--root")
+  {
+    Description = "Suite root directory.",
+    DefaultValueFactory = _ => "suites"
+  };
+
+  Command listCommand = new("list", "List loaded suites.");
+  listCommand.Options.Add(rootOption);
+  listCommand.SetAction(parseResult =>
+  {
+    SuiteLoadResult result = LoadSuites(parseResult.GetValue(rootOption) ?? "suites");
+    foreach (SuiteDefinition suite in result.Suites)
+    {
+      parseResult.InvocationConfiguration.Output.WriteLine($"{suite.Id}\t{suite.Title}\t{suite.Experiments.Count}");
+    }
+
+    WriteDiagnostics(parseResult, result.Diagnostics);
+    return result.IsValid ? 0 : 2;
+  });
+
+  Option<string> idOption = new("--id")
+  {
+    Description = "Suite ID to show."
+  };
+  idOption.Required = true;
+
+  Command showCommand = new("show", "Show one loaded suite.");
+  showCommand.Options.Add(rootOption);
+  showCommand.Options.Add(idOption);
+  showCommand.SetAction(parseResult =>
+  {
+    SuiteLoadResult result = LoadSuites(parseResult.GetValue(rootOption) ?? "suites");
+    string id = parseResult.GetValue(idOption) ?? string.Empty;
+    SuiteDefinition? suite = result.Suites.FirstOrDefault(candidate => candidate.Id.Equals(id, StringComparison.Ordinal));
+    if (suite is null)
+    {
+      parseResult.InvocationConfiguration.Error.WriteLine($"SUITE022: Suite not found: {id}");
+      return 2;
+    }
+
+    parseResult.InvocationConfiguration.Output.WriteLine(JsonSerializer.Serialize(suite, SpikeJsonContext.Default.SuiteDefinition));
+    WriteDiagnostics(parseResult, result.Diagnostics);
+    return result.IsValid ? 0 : 2;
+  });
+
+  Option<bool> allOption = new("--all")
+  {
+    Description = "Validate all discovered suites.",
+    DefaultValueFactory = _ => false
+  };
+
+  Command validateCommand = new("validate", "Validate loaded suites.");
+  validateCommand.Options.Add(rootOption);
+  validateCommand.Options.Add(allOption);
+  validateCommand.SetAction(parseResult =>
+  {
+    SuiteLoadResult result = LoadSuites(parseResult.GetValue(rootOption) ?? "suites");
+    WriteDiagnostics(parseResult, result.Diagnostics);
+    parseResult.InvocationConfiguration.Output.WriteLine(result.IsValid
+      ? $"Valid: {result.Suites.Count} suites, {result.Suites.Sum(static suite => suite.Experiments.Count) + result.StandaloneExperiments.Count} experiments"
+      : "Invalid suites");
+    return result.IsValid ? 0 : 2;
+  });
+
+  suiteCommand.Subcommands.Add(listCommand);
+  suiteCommand.Subcommands.Add(showCommand);
+  suiteCommand.Subcommands.Add(validateCommand);
+  return suiteCommand;
+}
+
+static SuiteLoadResult LoadSuites(string root)
+{
+  string repositoryRoot = FindRepositoryRoot(AppContext.BaseDirectory);
+  SuiteLoader loader = new(repositoryRoot);
+  string suiteRoot = Path.GetFullPath(Path.Combine(repositoryRoot, root));
+  return loader.Load(suiteRoot);
+}
+
+static string FindRepositoryRoot(string startDirectory)
+{
+  DirectoryInfo? current = new(startDirectory);
+  while (current is not null)
+  {
+    if (File.Exists(Path.Combine(current.FullName, "Gpt56CapabilityExplorer.slnx")) &&
+        Directory.Exists(Path.Combine(current.FullName, "schemas")))
+    {
+      return current.FullName;
+    }
+
+    current = current.Parent;
+  }
+
+  return Directory.GetCurrentDirectory();
+}
+
+static void WriteDiagnostics(ParseResult parseResult, IReadOnlyList<ExplorerDiagnostic> diagnostics)
+{
+  foreach (ExplorerDiagnostic diagnostic in diagnostics.OrderBy(static item => item.File, StringComparer.Ordinal).ThenBy(static item => item.Path, StringComparer.Ordinal))
+  {
+    string location = diagnostic.File is null ? string.Empty : $"{diagnostic.File}:{diagnostic.Line ?? 0}:{diagnostic.Column ?? 0}: ";
+    parseResult.InvocationConfiguration.Error.WriteLine($"{location}{diagnostic.Code}: {diagnostic.Message} ({diagnostic.Path})");
+  }
+}
 
 internal static class VersionReporter
 {
@@ -124,4 +235,6 @@ internal sealed record SpikeResult(
 [JsonSerializable(typeof(SpikeName))]
 [JsonSerializable(typeof(SpikePayload))]
 [JsonSerializable(typeof(SpikeResult))]
+[JsonSerializable(typeof(SuiteDefinition))]
+[JsonSerializable(typeof(ExperimentDefinition))]
 internal sealed partial class SpikeJsonContext : JsonSerializerContext;

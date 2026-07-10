@@ -1,0 +1,8 @@
+schema_version: 1
+id: reasoning-smoke
+title: Reasoning Smoke
+experiments:
+  - schema_version: 1
+    id: arithmetic-baseline
+    title: Arithmetic Baseline
+    description: Deterministic placeholder experiment for WP-010 suite loading.

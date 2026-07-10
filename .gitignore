@@ -1,2 +1,4 @@
 PLAN.md
 PLAN*.md
+/src/Gpt56Explorer.Cli/obj
+/src/Gpt56Explorer.Core/obj

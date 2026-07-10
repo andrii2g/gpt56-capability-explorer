@@ -1,2 +1,19 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gpt56Explorer.Cli/Gpt56Explorer.Cli.csproj" />
+    <Project Path="src/Gpt56Explorer.Core/Gpt56Explorer.Core.csproj" />
+    <Project Path="src/Gpt56Explorer.OpenAI/Gpt56Explorer.OpenAI.csproj" />
+    <Project Path="src/Gpt56Explorer.Reporting/Gpt56Explorer.Reporting.csproj" />
+    <Project Path="src/Gpt56Explorer.Storage/Gpt56Explorer.Storage.csproj" />
+    <Project Path="src/Gpt56Explorer.Validation/Gpt56Explorer.Validation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gpt56Explorer.Cli.Tests/Gpt56Explorer.Cli.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.Core.Tests/Gpt56Explorer.Core.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.EndToEnd.Tests/Gpt56Explorer.EndToEnd.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.OpenAI.Tests/Gpt56Explorer.OpenAI.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.Reporting.Tests/Gpt56Explorer.Reporting.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.Storage.Tests/Gpt56Explorer.Storage.Tests.csproj" />
+    <Project Path="tests/Gpt56Explorer.Validation.Tests/Gpt56Explorer.Validation.Tests.csproj" />
+  </Folder>
 </Solution>

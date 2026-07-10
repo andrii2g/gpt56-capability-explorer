@@ -2,8 +2,11 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gpt56Explorer.Cli.ConfigLoading;
 using Gpt56Explorer.Cli.SuiteLoading;
 using Gpt56Explorer.Core.Diagnostics;
+using Gpt56Explorer.Core.Models;
+using Gpt56Explorer.Core.Pricing;
 using Gpt56Explorer.Core.Suites;
 using Json.Schema;
 using Microsoft.Data.Sqlite;
@@ -36,6 +39,7 @@ spikeCommand.SetAction(parseResult =>
 });
 rootCommand.Subcommands.Add(spikeCommand);
 rootCommand.Subcommands.Add(CreateSuiteCommand());
+rootCommand.Subcommands.Add(CreateModelCommand());
 
 return rootCommand.Parse(args).Invoke();
 
@@ -112,12 +116,138 @@ static Command CreateSuiteCommand()
   return suiteCommand;
 }
 
+static Command CreateModelCommand()
+{
+  Command modelCommand = new("model", "Inspect model profiles, pricing, and offline compatibility.");
+  Option<string> modelsOption = new("--models")
+  {
+    Description = "Model profile configuration file.",
+    DefaultValueFactory = _ => "configuration/models.yaml"
+  };
+  Option<string> pricingOption = new("--pricing")
+  {
+    Description = "Pricing snapshot configuration file.",
+    DefaultValueFactory = _ => "configuration/pricing.yaml"
+  };
+
+  Command listCommand = new("list", "List configured model profiles.");
+  listCommand.Options.Add(modelsOption);
+  listCommand.SetAction(parseResult =>
+  {
+    IReadOnlyList<ModelProfile> models = LoadModels(parseResult.GetValue(modelsOption) ?? "configuration/models.yaml");
+    foreach (ModelProfile model in models)
+    {
+      string state = model.Enabled ? "enabled" : "disabled";
+      parseResult.InvocationConfiguration.Output.WriteLine($"{model.Key}\t{model.ModelId}\t{state}\t{model.DisplayName}");
+    }
+
+    return 0;
+  });
+
+  Option<string> keyOption = new("--key")
+  {
+    Description = "Model profile key."
+  };
+  keyOption.Required = true;
+
+  Command showCommand = new("show", "Show one configured model profile.");
+  showCommand.Options.Add(modelsOption);
+  showCommand.Options.Add(keyOption);
+  showCommand.SetAction(parseResult =>
+  {
+    IReadOnlyList<ModelProfile> models = LoadModels(parseResult.GetValue(modelsOption) ?? "configuration/models.yaml");
+    string key = parseResult.GetValue(keyOption) ?? string.Empty;
+    ModelProfile? model = FindModel(models, key);
+    if (model is null)
+    {
+      parseResult.InvocationConfiguration.Error.WriteLine($"MODEL010: Model profile not found: {key}");
+      return 2;
+    }
+
+    parseResult.InvocationConfiguration.Output.WriteLine(JsonSerializer.Serialize(model, SpikeJsonContext.Default.ModelProfile));
+    return 0;
+  });
+
+  Option<string> effortOption = new("--reasoning-effort")
+  {
+    Description = "Requested reasoning effort.",
+    DefaultValueFactory = _ => "medium"
+  };
+  Option<string> modeOption = new("--reasoning-mode")
+  {
+    Description = "Requested reasoning mode.",
+    DefaultValueFactory = _ => "standard"
+  };
+
+  Command validateCommand = new("validate", "Validate one model profile and offline execution settings.");
+  validateCommand.Options.Add(modelsOption);
+  validateCommand.Options.Add(pricingOption);
+  validateCommand.Options.Add(keyOption);
+  validateCommand.Options.Add(effortOption);
+  validateCommand.Options.Add(modeOption);
+  validateCommand.SetAction(parseResult =>
+  {
+    IReadOnlyList<ModelProfile> models = LoadModels(parseResult.GetValue(modelsOption) ?? "configuration/models.yaml");
+    IReadOnlyList<PricingSnapshot> snapshots = LoadPricing(parseResult.GetValue(pricingOption) ?? "configuration/pricing.yaml");
+    string key = parseResult.GetValue(keyOption) ?? string.Empty;
+    ModelProfile? model = FindModel(models, key);
+    if (model is null)
+    {
+      parseResult.InvocationConfiguration.Error.WriteLine($"MODEL010: Model profile not found: {key}");
+      return 2;
+    }
+
+    List<ExplorerDiagnostic> diagnostics = [.. ModelCompatibility.Validate(
+      model,
+      parseResult.GetValue(effortOption) ?? "medium",
+      parseResult.GetValue(modeOption) ?? "standard")];
+
+    PricingSnapshot? snapshot = snapshots.OrderByDescending(static item => item.EffectiveFrom).FirstOrDefault(static item => item.Provider == "openai");
+    if (snapshot is null || !PricingLookup.TryGetPrice(snapshot, model.ModelId, out _))
+    {
+      diagnostics.Add(new ExplorerDiagnostic("MODEL011", DiagnosticSeverity.Error, $"Missing price for model ID '{model.ModelId}'.", null, null, null, "$.pricing"));
+    }
+
+    WriteDiagnostics(parseResult, diagnostics);
+    foreach (string line in SafeEnvironmentRenderer.Render())
+    {
+      parseResult.InvocationConfiguration.Output.WriteLine(line);
+    }
+
+    bool valid = diagnostics.All(static item => item.Severity != DiagnosticSeverity.Error);
+    parseResult.InvocationConfiguration.Output.WriteLine(valid ? "Valid model configuration" : "Invalid model configuration");
+    return valid ? 0 : 2;
+  });
+
+  modelCommand.Subcommands.Add(listCommand);
+  modelCommand.Subcommands.Add(showCommand);
+  modelCommand.Subcommands.Add(validateCommand);
+  return modelCommand;
+}
+
 static SuiteLoadResult LoadSuites(string root)
 {
   string repositoryRoot = FindRepositoryRoot(AppContext.BaseDirectory);
   SuiteLoader loader = new(repositoryRoot);
   string suiteRoot = Path.GetFullPath(Path.Combine(repositoryRoot, root));
   return loader.Load(suiteRoot);
+}
+
+static IReadOnlyList<ModelProfile> LoadModels(string path)
+{
+  string repositoryRoot = FindRepositoryRoot(AppContext.BaseDirectory);
+  return ModelConfigLoader.LoadModels(Path.GetFullPath(Path.Combine(repositoryRoot, path)));
+}
+
+static IReadOnlyList<PricingSnapshot> LoadPricing(string path)
+{
+  string repositoryRoot = FindRepositoryRoot(AppContext.BaseDirectory);
+  return ModelConfigLoader.LoadPricing(Path.GetFullPath(Path.Combine(repositoryRoot, path)));
+}
+
+static ModelProfile? FindModel(IReadOnlyList<ModelProfile> models, string key)
+{
+  return models.FirstOrDefault(candidate => candidate.Key.Equals(key, StringComparison.Ordinal));
 }
 
 static string FindRepositoryRoot(string startDirectory)
@@ -237,4 +367,7 @@ internal sealed record SpikeResult(
 [JsonSerializable(typeof(SpikeResult))]
 [JsonSerializable(typeof(SuiteDefinition))]
 [JsonSerializable(typeof(ExperimentDefinition))]
+[JsonSerializable(typeof(ModelProfile))]
+[JsonSerializable(typeof(ModelCapabilities))]
+[JsonSerializable(typeof(ModelLimits))]
 internal sealed partial class SpikeJsonContext : JsonSerializerContext;

@@ -1,2 +1,28 @@
 schema_version: 1
-pricing_snapshots: []
+pricing_snapshots:
+  - id: openai-2026-07-09
+    provider: openai
+    currency: USD
+    effective_from: 2026-07-09
+    source: local-plan
+    models:
+      gpt-5.5:
+        input_per_million: 4.00
+        cached_input_per_million: 1.00
+        cache_write_multiplier: 1.25
+        output_per_million: 16.00
+      gpt-5.6-luna:
+        input_per_million: 2.00
+        cached_input_per_million: 0.50
+        cache_write_multiplier: 1.25
+        output_per_million: 8.00
+      gpt-5.6-sol:
+        input_per_million: 8.00
+        cached_input_per_million: 2.00
+        cache_write_multiplier: 1.25
+        output_per_million: 32.00
+      gpt-5.6-terra:
+        input_per_million: 4.00
+        cached_input_per_million: 1.00
+        cache_write_multiplier: 1.25
+        output_per_million: 16.00

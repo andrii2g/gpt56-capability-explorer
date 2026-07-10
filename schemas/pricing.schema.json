@@ -1,1 +1,44 @@
-{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object" }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema_version", "pricing_snapshots"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "pricing_snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "provider", "currency", "effective_from", "source", "models"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "provider": { "type": "string", "minLength": 1 },
+          "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+          "effective_from": { "type": "string", "format": "date" },
+          "source": { "type": "string", "minLength": 1 },
+          "models": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "input_per_million",
+                "cached_input_per_million",
+                "cache_write_multiplier",
+                "output_per_million"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "input_per_million": { "type": "number", "minimum": 0 },
+                "cached_input_per_million": { "type": "number", "minimum": 0 },
+                "cache_write_multiplier": { "type": "number", "minimum": 0 },
+                "output_per_million": { "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -22,6 +22,6 @@ dotnet publish src/Gpt56Explorer.Cli/Gpt56Explorer.Cli.csproj -c Release -r win-
 - `Cli` is the composition root.
 - Infrastructure projects reference `Core` only unless the architecture docs are
   updated.
-- Do not add live API tests to normal CI.
+- Do not add live API tests to normal local verification.
 - Do not store API keys, bearer tokens, or unredacted authorization headers.
 - Keep repository-authored text files UTF-8 without BOM and LF.

@@ -1,0 +1,8 @@
+schema_version: 1
+suite_roots:
+  - ../suites
+state:
+  home: ../.gpt56-explorer
+openai:
+  base_url: https://api.openai.com/v1/
+  store: false

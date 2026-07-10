@@ -38,6 +38,7 @@ TEXT_SUFFIXES = {
     ".yml",
 }
 TEXT_NAMES = {
+    ".gitattributes",
     ".gitignore",
     "LICENSE",
     "NuGet.config",

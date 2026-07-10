@@ -1,0 +1,9 @@
+name: Experiment
+description: Propose a deterministic benchmark experiment.
+body:
+  - type: textarea
+    id: experiment
+    attributes:
+      label: Experiment proposal
+    validations:
+      required: true

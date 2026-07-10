@@ -1,0 +1,9 @@
+name: Feature
+description: Propose a product or implementation change.
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: Feature proposal
+    validations:
+      required: true

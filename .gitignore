@@ -16,7 +16,3 @@ TestResults/
 coverage/
 *.user
 *.suo
-/tests/Gpt56Explorer.Core.Tests/packages.lock.json
-/tests/Gpt56Explorer.EndToEnd.Tests/packages.lock.json
-/tests/Gpt56Explorer.Validation.Tests/packages.lock.json
-/tests/Gpt56Explorer.Storage.Tests/packages.lock.json

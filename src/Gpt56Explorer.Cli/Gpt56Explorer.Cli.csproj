@@ -4,6 +4,7 @@
     <AssemblyName>gpt56-explorer</AssemblyName>
     <RootNamespace>Gpt56Explorer.Cli</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot>true</PublishAot>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
@@ -24,5 +25,10 @@
     <ProjectReference Include="..\Gpt56Explorer.Reporting\Gpt56Explorer.Reporting.csproj" />
     <ProjectReference Include="..\Gpt56Explorer.Storage\Gpt56Explorer.Storage.csproj" />
     <ProjectReference Include="..\Gpt56Explorer.Validation\Gpt56Explorer.Validation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gpt56Explorer.Cli.Tests" />
+    <InternalsVisibleTo Include="Gpt56Explorer.EndToEnd.Tests" />
   </ItemGroup>
 </Project>

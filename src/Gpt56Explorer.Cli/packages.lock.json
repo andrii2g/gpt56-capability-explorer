@@ -4,9 +4,9 @@
     "net10.0": {
       "JsonSchema.Net": {
         "type": "Direct",
-        "requested": "[9.2.2, )",
-        "resolved": "9.2.2",
-        "contentHash": "S65LahlS1jA1cVshtBx7lnFPbQoTgZ4QdHX8fZ94VwUBlMQ9IvA2bu4ElUdrdu0VrJImMCxs5rpyybcvsrnmRA==",
+        "requested": "[9.3.0, )",
+        "resolved": "9.3.0",
+        "contentHash": "d780/OM10Vi3ZwXtWsdjSwg4T2Gv6PEs4QO1TOcfwYJsT3IpkV6u6RUJYDxNFifc4jsNeIk+0RgRh1X38R5ySA==",
         "dependencies": {
           "JsonPointer.Net": "7.0.1"
         }
@@ -237,7 +237,7 @@
         "type": "Project",
         "dependencies": {
           "Gpt56Explorer.Core": "[0.1.0, )",
-          "JsonSchema.Net": "[9.2.2, )"
+          "JsonSchema.Net": "[9.3.0, )"
         }
       }
     },
